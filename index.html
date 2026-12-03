@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Pizza & Friends Lager – installierbare Handy-App.
+     Dieses kleine „Gehäuse“ zeigt die Google-Web-App im Vollbild an und sorgt für Icon, Name und App-Gefühl.
+     Den Link zur Web-App trägst du in config.js ein. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>P&amp;F Lager</title>
+<meta name="theme-color" content="#1C2A19">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="P&amp;F Lager">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://script.google.com">
+<link href="https://fonts.googleapis.com/css2?family=Chewy&family=DM+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --olive: #1C2A19; --basil: #294122; --ember: #EB3D00; --peach: #FFBBA6; --dough: #FFEDD2; --neon: #FF6000; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--olive); color: var(--dough); overflow: hidden;
+               font: 16px/1.45 'DM Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  /* Ränder für Notch / Statusleiste / Home-Balken in Olive, damit es nahtlos zu Kopf- und Fußleiste passt */
+  #frameWrap { position: fixed; top: env(safe-area-inset-top); bottom: env(safe-area-inset-bottom);
+               left: env(safe-area-inset-left); right: env(safe-area-inset-right); background: #FFEDD2; }
+  iframe { border: 0; width: 100%; height: 100%; display: block; }
+
+  .screen { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center;
+            justify-content: center; text-align: center; padding: 24px; padding-top: calc(24px + env(safe-area-inset-top));
+            background: var(--olive); transition: opacity .35s; }
+  .screen.hide { opacity: 0; pointer-events: none; }
+  .amp { width: 96px; height: 96px; border-radius: 50%; background: var(--basil); color: var(--neon);
+         display: grid; place-items: center; font: 64px/1 'Chewy', cursive; padding-top: 8px; }
+  .word { margin-top: 14px; transform: rotate(-5deg); font-family: 'Chewy', cursive; color: var(--ember); line-height: .9; }
+  .word b { display: block; font-weight: 400; font-size: 40px; letter-spacing: .06em; text-transform: uppercase; }
+  .word small { display: block; font-size: 18px; letter-spacing: .08em; text-transform: uppercase; }
+  .tag { margin-top: 14px; font: 16px 'Chewy', cursive; text-transform: uppercase; letter-spacing: .1em;
+         background: var(--peach); color: var(--olive); border-radius: 99px; padding: 4px 14px 2px; }
+  .bar { width: 140px; height: 4px; border-radius: 4px; background: rgba(255,237,210,.15); margin-top: 28px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 40%; background: var(--neon); border-radius: 4px; animation: run 1.1s ease-in-out infinite; }
+  @keyframes run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  h2 { font: 400 28px 'Chewy', cursive; text-transform: uppercase; letter-spacing: .03em; margin: 18px 0 6px; }
+  p { margin: 6px 0; max-width: 420px; color: rgba(255,237,210,.8); }
+  input { font: inherit; width: 100%; max-width: 420px; padding: 12px; border-radius: 12px; border: 0; margin-top: 14px;
+          background: var(--dough); color: var(--olive); }
+  .btn { font: inherit; font-weight: 700; border: 0; border-radius: 99px; padding: 12px 22px; margin-top: 14px; cursor: pointer;
+         background: var(--ember); color: #FFF6E6; min-width: 200px; }
+  .err { color: var(--peach); font-weight: 700; min-height: 1.4em; }
+
+  /* Hinweis „App installieren“ (nur im Browser, nicht in der installierten App) */
+  #install { position: fixed; left: 10px; right: 10px; top: calc(10px + env(safe-area-inset-top)); z-index: 4;
+             background: var(--olive); color: var(--dough); border: 2px solid var(--neon); border-radius: 16px;
+             padding: 12px 40px 12px 14px; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.35); display: none; }
+  #install b { font: 400 17px 'Chewy', cursive; text-transform: uppercase; letter-spacing: .03em; display: block; color: var(--neon); }
+  #install .x { position: absolute; top: 6px; right: 8px; border: 0; background: none; color: var(--dough); font-size: 24px; cursor: pointer; }
+  #install .btn { min-width: 0; padding: 8px 16px; margin-top: 8px; }
+  .share { display: inline-block; vertical-align: -3px; width: 16px; height: 16px; }
+</style>
+</head>
+<body>
+
+<div id="frameWrap"></div>
+
+<!-- Ladebildschirm -->
+<div class="screen" id="splash">
+  <div class="amp">&amp;</div>
+  <div class="word"><b>Pizza</b><small>&amp; Friends</small></div>
+  <div class="tag">Lager</div>
+  <div class="bar"><i></i></div>
+</div>
+
+<!-- Ersteinrichtung: Link eingeben -->
+<div class="screen hide" id="setup">
+  <div class="amp">&amp;</div>
+  <h2>Servus!</h2>
+  <p>Einmalig: Bitte den Link zur Lager-App einfügen. Du bekommst ihn vom Inhaber – er beginnt mit
+     <b>https://script.google.com/</b> und endet auf <b>/exec</b>.</p>
+  <input id="urlIn" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
+  <div class="err" id="urlErr"></div>
+  <button class="btn" id="urlOk">Passt scho – loslegen</button>
+</div>
+
+<!-- Keine Verbindung -->
+<div class="screen hide" id="offline">
+  <div class="amp">&amp;</div>
+  <h2>Kein Internet</h2>
+  <p>Die Lager-App braucht eine Internetverbindung, damit alle denselben Bestand sehen.</p>
+  <button class="btn" id="retry">Nochmal versuchen</button>
+</div>
+
+<div id="install">
+  <button class="x" id="installX" aria-label="Schließen">×</button>
+  <b>Als App installieren</b>
+  <span id="installTxt"></span>
+  <button class="btn" id="installBtn" hidden>Jetzt installieren</button>
+</div>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const KEY = 'pf_app_url';
+  const store = (() => { try { localStorage.setItem('pf_t', 1); localStorage.removeItem('pf_t'); return localStorage; }
+                        catch (e) { return { getItem: () => null, setItem: () => {}, removeItem: () => {} }; } })();
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const valid = u => /^https:\/\/script\.google\.com\/.+\/exec(\?.*)?$/.test(String(u || '').trim());
+
+  // Link: config.js hat Vorrang, sonst der einmal eingegebene Link. „?neu“ hinten an der Adresse = Link neu eingeben.
+  const forceSetup = /[?&]neu\b/.test(location.search);
+  let url = (typeof APP_URL === 'string' && APP_URL.trim()) || (forceSetup ? '' : store.getItem(KEY)) || '';
+
+  let frame = null, loaded = false;
+  function show(id) { ['splash', 'setup', 'offline'].forEach(s => $(s).classList.toggle('hide', s !== id)); }
+
+  function start() {
+    if (!valid(url)) { show('setup'); return; }
+    if (!navigator.onLine) { show('offline'); return; }
+    show('splash'); loaded = false;
+    $('frameWrap').innerHTML = '';
+    frame = document.createElement('iframe');
+    frame.title = 'Pizza & Friends Lager';
+    frame.allow = 'web-share; clipboard-write';
+    frame.addEventListener('load', () => { loaded = true; setTimeout(() => show(null), 400); });
+    frame.src = url.trim();
+    $('frameWrap').appendChild(frame);
+    // Falls Google sehr langsam ist: Ladebildschirm spätestens nach 15 s ausblenden
+    setTimeout(() => { if (!loaded) show(null); }, 15000);
+  }
+
+  $('urlOk').onclick = () => {
+    const u = $('urlIn').value.trim();
+    if (!valid(u)) { $('urlErr').textContent = 'Das sieht nicht nach dem richtigen Link aus (https://script.google.com/…/exec).'; return; }
+    $('urlErr').textContent = ''; url = u; store.setItem(KEY, u);
+    if (forceSetup) history.replaceState(null, '', location.pathname);
+    start();
+  };
+  $('urlIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('urlOk').click(); });
+  $('retry').onclick = start;
+  window.addEventListener('offline', () => { if (!loaded) show('offline'); });
+  window.addEventListener('online', () => { if (!$('offline').classList.contains('hide')) start(); });
+
+  // Installations-Hinweis im normalen Browser
+  let deferred = null;
+  const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function hint() {
+    if (standalone || store.getItem('pf_install_x')) return;
+    if (deferred) {
+      $('installTxt').textContent = 'Dann startet die Lager-App direkt vom Startbildschirm – ohne Link.';
+      $('installBtn').hidden = false;
+    } else if (iOS) {
+      $('installTxt').innerHTML = 'In Safari unten auf <svg class="share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 11v9h14v-9"/></svg> <b style="display:inline;font:inherit;color:inherit;text-transform:none">Teilen</b> tippen und dann „<b style="display:inline;font:inherit;color:inherit;text-transform:none">Zum Home-Bildschirm</b>“.';
+    } else {
+      $('installTxt').textContent = 'Im Browser-Menü (⋮) „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.';
+    }
+    $('install').style.display = 'block';
+  }
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; hint(); });
+  $('installBtn').onclick = () => { if (!deferred) return; deferred.prompt();
+    deferred.userChoice.finally(() => { deferred = null; $('install').style.display = 'none'; }); };
+  $('installX').onclick = () => { store.setItem('pf_install_x', '1'); $('install').style.display = 'none'; };
+  window.addEventListener('appinstalled', () => { $('install').style.display = 'none'; });
+  setTimeout(hint, 2500);
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  start();
+})();
+</script>
+</body>
+</html>
